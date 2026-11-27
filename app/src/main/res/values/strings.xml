@@ -20,7 +20,7 @@
     <string name="collect_def">收衣時間</string>
     <string name="covered">陽台有遮雨</string>
     <string name="covered_hint">有加蓋時，降雨機率的影響較小。</string>
-    <string name="notify">晚上提醒</string>
+    <string name="notify">提醒</string>
     <string name="notify_hint">到時間且今晚適合晾衣才提醒。</string>
     <string name="notify_denied">需要允許通知權限才能開啟提醒。</string>
     <string name="notify_from">提醒時間</string>

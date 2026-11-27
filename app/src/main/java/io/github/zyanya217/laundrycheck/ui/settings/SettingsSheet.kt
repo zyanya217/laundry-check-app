@@ -169,7 +169,7 @@ fun SettingsSheet(viewModel: SettingsViewModel, onDismiss: () -> Unit) {
                         options = NOTIFY_HOURS,
                         optionText = ::hh,
                         onSelect = viewModel::onNotifyHour,
-                        modifier = Modifier.width(96.dp),
+                        modifier = Modifier.width(120.dp),
                         fontFamily = LaundryFonts.Mono,
                     )
                 }
