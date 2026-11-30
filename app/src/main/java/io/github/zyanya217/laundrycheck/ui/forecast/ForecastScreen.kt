@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +58,7 @@ import io.github.zyanya217.laundrycheck.ui.theme.LaundryFonts
 import io.github.zyanya217.laundrycheck.ui.theme.laundry
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForecastScreen(
     state: ForecastUiState,
@@ -68,31 +71,38 @@ fun ForecastScreen(
     val loading = state.status == FetchStatus.LOADING
     val shown = state.content
 
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 480.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Header("${state.settings.county} ${state.settings.district}", onOpenLocation, onOpenSettings)
+    // Pull down to reload. The spinner shows only over a forecast that is already on screen.
+    PullToRefreshBox(
+        isRefreshing = loading && shown != null,
+        onRefresh = onReload,
+        modifier = modifier.fillMaxSize(),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Header("${state.settings.county} ${state.settings.district}", onOpenLocation, onOpenSettings)
 
-            when {
-                state.status == FetchStatus.ERROR -> ErrorCard(state.errorCode, onReload)
-                loading && shown == null -> SkeletonCard()
-                shown == null -> NoDataCard()
-                else -> Column(
-                    modifier = Modifier.alpha(if (loading) 0.55f else 1f),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    ForecastBody(state, shown, onStartHour)
+                when {
+                    state.status == FetchStatus.ERROR && shown == null -> ErrorCard(state.errorCode, onReload)
+                    loading && shown == null -> SkeletonCard()
+                    shown == null -> NoDataCard()
+                    else -> Column(
+                        modifier = Modifier.alpha(if (loading) 0.55f else 1f),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        ForecastBody(state, shown, onStartHour)
+                    }
                 }
-            }
 
-            Footer(loading = loading, updated = state.updatedClock)
+                Footer(loading = loading, updated = state.updatedClock, offline = state.offline)
+            }
         }
     }
 }
@@ -213,12 +223,13 @@ private fun NoDataCard() {
 }
 
 @Composable
-private fun Footer(loading: Boolean, updated: String) {
+private fun Footer(loading: Boolean, updated: String, offline: Boolean) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(R.string.src_cwa), color = muted, fontSize = 12.sp)
         val status = when {
             loading -> stringResource(R.string.loading)
+            offline && updated.isNotEmpty() -> stringResource(R.string.upd_offline, updated)
             updated.isNotEmpty() -> stringResource(R.string.upd, updated)
             else -> ""
         }

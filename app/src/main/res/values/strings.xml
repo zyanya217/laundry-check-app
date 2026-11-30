@@ -71,6 +71,7 @@
     <string name="best_rain">降雨</string>
     <string name="src_cwa">資料:中央氣象署開放資料</string>
     <string name="upd">更新 %1$s</string>
+    <string name="upd_offline">離線，資料更新於 %1$s</string>
     <string name="loading">更新中…</string>
     <string name="load_err">取得預報失敗</string>
     <string name="err_hint">請稍後再試，或檢查網路連線。</string>

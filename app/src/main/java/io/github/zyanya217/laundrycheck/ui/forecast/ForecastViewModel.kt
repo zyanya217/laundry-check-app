@@ -12,9 +12,11 @@ import io.github.zyanya217.laundrycheck.logic.taipeiClock
 import io.github.zyanya217.laundrycheck.logic.taipeiNowIdx
 import io.github.zyanya217.laundrycheck.model.Forecast
 import io.github.zyanya217.laundrycheck.model.UserSettings
+import io.github.zyanya217.laundrycheck.widget.ForecastCache
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class FetchStatus { LOADING, READY, ERROR }
 
@@ -42,12 +45,15 @@ data class ForecastUiState(
     val content: ForecastContent? = null,
     /** `HH:mm` Taipei time the server fetched the forecast, or empty. */
     val updatedClock: String = "",
+    /** The last fetch failed, so [content] (if any) comes from the cache. */
+    val offline: Boolean = false,
 )
 
 @HiltViewModel
 class ForecastViewModel @Inject constructor(
     private val forecasts: ForecastRepository,
     private val settingsRepository: SettingsRepository,
+    private val cache: ForecastCache,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -81,6 +87,7 @@ class ForecastViewModel @Inject constructor(
                     buildForecastContent(it.rows, it.weekRows, nowIdx, settings.startHour, settings.collectHour, settings.covered)
                 },
                 updatedClock = f.forecast?.let { taipeiClock(it.fetchedAt) }.orEmpty(),
+                offline = f.status == FetchStatus.ERROR && f.forecast != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ForecastUiState())
 
@@ -97,17 +104,24 @@ class ForecastViewModel @Inject constructor(
 
     private suspend fun load(county: String, district: String) {
         val here = county to district
-        // Keep the old forecast on screen while reloading the same district; drop it for a different one.
+        // Keep the old forecast on screen while reloading the same district; for a different one (or at
+        // startup) fall back to the cached forecast, which is shown until the fresh one arrives.
+        val cached = if (fetch.value.location == here && fetch.value.forecast != null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) { cache.load(county, district) }
+        }
         fetch.update { f ->
             f.copy(
                 status = FetchStatus.LOADING,
                 errorCode = "",
-                forecast = f.forecast.takeIf { f.location == here },
+                forecast = f.forecast.takeIf { f.location == here } ?: cached,
                 location = here,
             )
         }
         try {
             val forecast = forecasts.forecast(county, district)
+            withContext(Dispatchers.IO) { cache.save(county, district, forecast) }
             fetch.value = Fetch(FetchStatus.READY, forecast, here, "", clock.millis())
         } catch (e: ForecastException) {
             fetch.update { it.copy(status = FetchStatus.ERROR, errorCode = e.code) }
