@@ -17,14 +17,18 @@ import io.github.zyanya217.laundrycheck.logic.wallHour
 import io.github.zyanya217.laundrycheck.model.UserSettings
 import io.github.zyanya217.laundrycheck.widget.WidgetData
 
+/** How many hours after the chosen hour the reminder may still be sent; later than that it is no use. */
+const val NOTIFY_GRACE_HOURS = 2
+
 /**
- * Whether the evening reminder is due: switched on, tonight is good for drying, the chosen hour has come,
- * and none was sent today. [nowIdx] is the Taipei hour index; [lastDay] the day number of the last reminder.
+ * Whether the evening reminder is due: switched on, tonight is good for drying, now is within
+ * [NOTIFY_GRACE_HOURS] hours from the chosen hour, and none was sent today.
+ * [nowIdx] is the Taipei hour index; [lastDay] the day number of the last reminder.
  */
 fun shouldNotify(enabled: Boolean, notifyHour: Int, nowIdx: Int, level: Level?, lastDay: Int?): Boolean =
     enabled &&
         level == Level.OK &&
-        wallHour(nowIdx) >= notifyHour &&
+        wallHour(nowIdx) - notifyHour in 0 until NOTIFY_GRACE_HOURS &&
         Math.floorDiv(nowIdx, 24) != lastDay
 
 /** Posts the "tonight is good for drying" reminder. Called from the hourly refresh worker. */

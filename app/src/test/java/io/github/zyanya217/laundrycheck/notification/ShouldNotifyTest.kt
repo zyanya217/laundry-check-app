@@ -12,14 +12,19 @@ class ShouldNotifyTest {
     @Test fun notifiesWhenGoodAndHourReached() =
         assertTrue(shouldNotify(true, 20, idx(20), Level.OK, null))
 
-    @Test fun laterThanChosenHourStillNotifies() =
-        assertTrue(shouldNotify(true, 20, idx(23), Level.OK, day - 1))
+    @Test fun stillNotifiesWithinGraceHours() =
+        assertTrue(shouldNotify(true, 20, idx(21), Level.OK, day - 1))
+
+    @Test fun tooLateAfterGraceHours() {
+        assertFalse(shouldNotify(true, 20, idx(22), Level.OK, null))
+        assertFalse(shouldNotify(true, 20, idx(23), Level.OK, null))
+    }
 
     @Test fun waitsForChosenHour() =
         assertFalse(shouldNotify(true, 20, idx(19), Level.OK, null))
 
     @Test fun onlyOncePerDay() =
-        assertFalse(shouldNotify(true, 20, idx(22), Level.OK, day))
+        assertFalse(shouldNotify(true, 20, idx(21), Level.OK, day))
 
     @Test fun silentWhenNotGood() {
         assertFalse(shouldNotify(true, 20, idx(21), Level.MID, null))
