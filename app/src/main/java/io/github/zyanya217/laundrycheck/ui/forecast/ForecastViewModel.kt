@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -37,7 +38,10 @@ import kotlinx.coroutines.withContext
 enum class FetchStatus { LOADING, READY, ERROR }
 
 data class ForecastUiState(
+    /** The saved settings, with the previewed hours applied on top. */
     val settings: UserSettings = UserSettings(),
+    /** The hours on screen differ from the saved defaults. */
+    val previewing: Boolean = false,
     val status: FetchStatus = FetchStatus.LOADING,
     /** Short code of the last failure, shown under the error message. */
     val errorCode: String = "",
@@ -65,6 +69,10 @@ class ForecastViewModel @Inject constructor(
         val loadedAtMs: Long = 0,
     )
 
+    /** Hours picked on the main screen. Held here only, so the widget and reminder never see them. */
+    private data class Preview(val startHour: Int? = null, val collectHour: Int? = null)
+
+    private val preview = MutableStateFlow(Preview())
     private val fetch = MutableStateFlow(Fetch())
     private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -77,10 +85,15 @@ class ForecastViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<ForecastUiState> =
-        combine(settingsRepository.settings, fetch, ticker) { settings, f, now ->
+        combine(settingsRepository.settings, fetch, ticker, preview) { saved, f, now, p ->
+            val settings = saved.copy(
+                startHour = p.startHour ?: saved.startHour,
+                collectHour = p.collectHour ?: saved.collectHour,
+            )
             val nowIdx = taipeiNowIdx(now)
             ForecastUiState(
                 settings = settings,
+                previewing = settings != saved,
                 status = f.status,
                 errorCode = f.errorCode,
                 content = f.forecast?.let {
@@ -92,6 +105,14 @@ class ForecastViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ForecastUiState())
 
     init {
+        // Changing a default in the settings sheet ends the preview.
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.startHour to it.collectHour }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { resetPreview() }
+        }
         viewModelScope.launch {
             // A new district or a reload request cancels the load in flight and starts another.
             settingsRepository.settings
@@ -138,8 +159,16 @@ class ForecastViewModel @Inject constructor(
         if (f.status == FetchStatus.READY && clock.millis() - f.loadedAtMs > STALE_MS) reload()
     }
 
-    fun setStartHour(hour: Int) {
-        viewModelScope.launch { settingsRepository.update { it.copy(startHour = hour) } }
+    fun previewStartHour(hour: Int) {
+        preview.update { it.copy(startHour = hour) }
+    }
+
+    fun previewCollectHour(hour: Int) {
+        preview.update { it.copy(collectHour = hour) }
+    }
+
+    fun resetPreview() {
+        preview.value = Preview()
     }
 
     private companion object {

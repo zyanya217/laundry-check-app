@@ -45,6 +45,7 @@ import io.github.zyanya217.laundrycheck.logic.Level
 import io.github.zyanya217.laundrycheck.ui.components.color
 import io.github.zyanya217.laundrycheck.ui.components.monthDay
 import io.github.zyanya217.laundrycheck.ui.components.outcomeRes
+import io.github.zyanya217.laundrycheck.ui.components.relativeDayRes
 import io.github.zyanya217.laundrycheck.ui.components.weekdayShort
 import io.github.zyanya217.laundrycheck.ui.theme.LaundryFonts
 import io.github.zyanya217.laundrycheck.ui.theme.laundry
@@ -141,11 +142,7 @@ private fun DrawScope.drawFace(level: Level) {
 private fun DayColumn(pick: DayPick, isBest: Boolean, locale: Locale, modifier: Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val analysis = pick.analysis
-    val name = when (pick.offset) {
-        0 -> stringResource(R.string.today)
-        1 -> stringResource(R.string.tomorrow)
-        else -> weekdayShort(pick.dayNumber, locale)
-    }
+    val name = relativeDayRes(pick.offset)?.let { stringResource(it) } ?: weekdayShort(pick.dayNumber, locale)
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))

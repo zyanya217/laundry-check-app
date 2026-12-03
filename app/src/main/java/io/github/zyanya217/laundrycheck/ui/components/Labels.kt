@@ -53,6 +53,15 @@ fun CollectDay.res(): Int = when (this) {
     CollectDay.DAY_AFTER_TOMORROW -> R.string.dat
 }
 
+/** "Yesterday", "Today" or "Tomorrow" for a day relative to today, or null further out. */
+@StringRes
+fun relativeDayRes(offset: Int): Int? = when (offset) {
+    -1 -> R.string.yesterday
+    0 -> R.string.today
+    1 -> R.string.tomorrow
+    else -> null
+}
+
 @Composable
 fun Level.color(): Color = with(MaterialTheme.laundry) {
     when (this@color) {

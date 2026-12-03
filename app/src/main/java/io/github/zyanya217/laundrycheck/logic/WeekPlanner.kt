@@ -10,6 +10,7 @@ import io.github.zyanya217.laundrycheck.model.HourlyRow
 const val WEEK_DAYS = 4
 
 data class DayPick(
+    /** Start day relative to today; -1 is a window still running since yesterday. */
     val offset: Int,
     /** Wall-clock day number (days since the epoch), used to print the date. */
     val dayNumber: Int,
@@ -18,18 +19,18 @@ data class DayPick(
     val maxPop: Double,
 )
 
-/** Judges each of the next evenings with the same window the main verdict uses (start hour to collect hour). */
+/** Judges the window on each of the next days with the same window the main verdict uses (start hour to collect hour). */
 fun evaluateWeek(
     rows: List<HourlyRow>,
     nowIdx: Int,
     startHour: Int,
     collectHour: Int,
 ): List<DayPick> =
-    (0 until WEEK_DAYS).map { offset ->
-        val w = buildWindow(rows, nowIdx, startHour, collectHour, offset)
+    (0 until WEEK_DAYS).map { ahead ->
+        val w = buildWindow(rows, nowIdx, startHour, collectHour, ahead)
         DayPick(
-            offset = offset,
-            dayNumber = Math.floorDiv(w.startIdx, 24),
+            offset = w.dayOffset,
+            dayNumber = w.startDay,
             analysis = if (w.rows.isNotEmpty()) analyze(w.rows, w.expectedHours) else null,
             maxPop = w.rows.maxOfOrNull { it.pop } ?: 0.0,
         )

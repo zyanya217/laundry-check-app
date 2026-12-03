@@ -15,7 +15,7 @@ const val WIDGET_DAYS = 3
 
 /** One evening in the widget's strip. */
 data class WidgetDay(
-    /** 0 is tonight, 1 is tomorrow night; anything else is printed as a weekday. */
+    /** Start day relative to today; -1 to 1 are named, anything else is printed as a weekday. */
     val offset: Int,
     /** Wall-clock day number (days since the epoch), used to print the weekday. */
     val dayNumber: Int,
@@ -35,8 +35,10 @@ sealed interface WidgetData {
         val dry: Dryness,
         /** Where the dryness meter's fill ends, 0..1. */
         val meterFill: Float,
-        /** Day number of the evening being judged, for the date label. */
+        /** Start day of the window being judged, for the date label. */
         val dayNumber: Int,
+        /** [dayNumber] relative to today. */
+        val dayOffset: Int,
         val startHour: Int,
         val collectHour: Int,
         val collectDay: CollectDay,
@@ -59,7 +61,8 @@ fun buildWidgetData(content: ForecastContent, updatedClock: String): WidgetData 
         level = analysis.level,
         dry = analysis.dry,
         meterFill = meterFill(analysis.score),
-        dayNumber = Math.floorDiv(window.startIdx, 24),
+        dayNumber = window.startDay,
+        dayOffset = window.dayOffset,
         startHour = wallHour(window.startIdx),
         collectHour = wallHour(window.endIdx),
         collectDay = window.collectDay,

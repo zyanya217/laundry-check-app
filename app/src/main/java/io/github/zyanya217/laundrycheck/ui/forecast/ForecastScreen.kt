@@ -53,6 +53,7 @@ import io.github.zyanya217.laundrycheck.logic.wallHour
 import io.github.zyanya217.laundrycheck.ui.components.ChevronDownIcon
 import io.github.zyanya217.laundrycheck.ui.components.SlidersIcon
 import io.github.zyanya217.laundrycheck.ui.components.monthDay
+import io.github.zyanya217.laundrycheck.ui.components.relativeDayRes
 import io.github.zyanya217.laundrycheck.ui.components.weekdayShort
 import io.github.zyanya217.laundrycheck.ui.theme.LaundryFonts
 import io.github.zyanya217.laundrycheck.ui.theme.laundry
@@ -66,6 +67,8 @@ fun ForecastScreen(
     onOpenLocation: () -> Unit,
     onReload: () -> Unit,
     onStartHour: (Int) -> Unit,
+    onCollectHour: (Int) -> Unit,
+    onResetPreview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val loading = state.status == FetchStatus.LOADING
@@ -97,7 +100,7 @@ fun ForecastScreen(
                         modifier = Modifier.alpha(if (loading) 0.55f else 1f),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        ForecastBody(state, shown, onStartHour)
+                        ForecastBody(state, shown, onStartHour, onCollectHour, onResetPreview)
                     }
                 }
 
@@ -108,17 +111,25 @@ fun ForecastScreen(
 }
 
 @Composable
-private fun ForecastBody(state: ForecastUiState, content: ForecastContent, onStartHour: (Int) -> Unit) {
+private fun ForecastBody(
+    state: ForecastUiState,
+    content: ForecastContent,
+    onStartHour: (Int) -> Unit,
+    onCollectHour: (Int) -> Unit,
+    onResetPreview: () -> Unit,
+) {
     val window = content.window
     val analysis = content.analysis
     val locale = LocalConfiguration.current.locales[0]
 
-    // "Tonight 11/20 Fri": the date of the evening being judged.
-    val dayNumber = Math.floorDiv(window.startIdx, 24)
-    val dateLabel = "${stringResource(R.string.tonight)} ${monthDay(dayNumber)} ${weekdayShort(dayNumber, locale)}"
+    // "Today 11/20 Fri": the start day of the window being judged.
+    val relative = relativeDayRes(window.dayOffset)?.let { stringResource(it) }.orEmpty()
+    val dateLabel = "$relative ${monthDay(window.startDay)} ${weekdayShort(window.startDay, locale)}".trim()
     val startNote = if (window.startMoved) stringResource(R.string.from_note, hh(wallHour(window.startIdx))) else null
     if (analysis == null) {
         NoDataCard()
+        // The time pills are gone with the card, so the way back has to stay.
+        if (state.previewing) PreviewNotice(onResetPreview)
     } else {
         VerdictCard(
             analysis = analysis,
@@ -129,6 +140,9 @@ private fun ForecastBody(state: ForecastUiState, content: ForecastContent, onSta
             startNote = startNote,
             estimated = window.rows.size < window.expectedHours,
             onStartHour = onStartHour,
+            onCollectHour = onCollectHour,
+            previewing = state.previewing,
+            onResetPreview = onResetPreview,
         )
     }
     if (content.hasWeek) {

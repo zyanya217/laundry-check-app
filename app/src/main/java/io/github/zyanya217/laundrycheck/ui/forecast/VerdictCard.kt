@@ -14,6 +14,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private val START_HOURS = (17..23).toList()
+private val HOURS = (0..23).toList()
 
 // The meter runs from "still wet" to "dry"; its zone borders sit at the same score thresholds as the verdict.
 private const val SCALE = DRY_OK * 1.4
@@ -72,6 +73,9 @@ fun VerdictCard(
     startNote: String?,
     estimated: Boolean,
     onStartHour: (Int) -> Unit,
+    onCollectHour: (Int) -> Unit,
+    previewing: Boolean,
+    onResetPreview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -112,10 +116,10 @@ fun VerdictCard(
 
         Row(
             modifier = Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StartHourPill(startHour, onStartHour)
+            HourPill(stringResource(R.string.start_label), hh(startHour), onStartHour)
             Canvas(Modifier.weight(1f).height(2.dp)) {
                 drawLine(
                     color = muted.copy(alpha = 0.6f),
@@ -125,17 +129,13 @@ fun VerdictCard(
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                Text(stringResource(R.string.collect_label), color = muted, fontSize = 12.sp)
-                Text(
-                    "${stringResource(collectDay.res())} ${hh(collectHour)}",
-                    fontFamily = LaundryFonts.Mono,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 17.sp,
-                    maxLines = 1,
-                )
-            }
+            HourPill(
+                stringResource(R.string.collect_label),
+                "${stringResource(collectDay.res())} ${hh(collectHour)}",
+                onCollectHour,
+            )
         }
+        if (previewing) PreviewNotice(onResetPreview)
         if (startNote != null) {
             Text(startNote, modifier = Modifier.padding(top = 4.dp), color = muted, fontSize = 12.sp)
         }
@@ -150,8 +150,21 @@ fun VerdictCard(
     }
 }
 
+/** Says the hours on screen are not the saved ones, with the way back. */
 @Composable
-private fun StartHourPill(startHour: Int, onStartHour: (Int) -> Unit) {
+internal fun PreviewNotice(onReset: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.previewing),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+        TextButton(onClick = onReset) { Text(stringResource(R.string.preview_reset), fontSize = 12.sp) }
+    }
+}
+
+@Composable
+private fun HourPill(label: String, value: String, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
@@ -165,16 +178,16 @@ private fun StartHourPill(startHour: Int, onStartHour: (Int) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.start_label), color = muted, fontSize = 12.sp)
-            Text(hh(startHour), fontFamily = LaundryFonts.Mono, fontWeight = FontWeight.Medium, fontSize = 17.sp)
+            Text(label, color = muted, fontSize = 12.sp)
+            Text(value, fontFamily = LaundryFonts.Mono, fontWeight = FontWeight.Medium, fontSize = 17.sp, maxLines = 1)
             ChevronDownIcon(color = MaterialTheme.colorScheme.onSurface)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            START_HOURS.forEach { h ->
+            HOURS.forEach { h ->
                 DropdownMenuItem(
                     text = { Text(hh(h), fontFamily = LaundryFonts.Mono) },
                     onClick = {
-                        onStartHour(h)
+                        onSelect(h)
                         expanded = false
                     },
                 )

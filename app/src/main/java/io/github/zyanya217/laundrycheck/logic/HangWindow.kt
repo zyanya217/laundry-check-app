@@ -11,6 +11,10 @@ data class HangWindow(
     val startIdx: Int,
     val endIdx: Int,
     val collectDay: CollectDay,
+    /** Day number the window was scheduled to start on; differs from [startIdx]'s day once hours have passed. */
+    val startDay: Int,
+    /** [startDay] relative to today: -1 is a window that began yesterday and is still running. */
+    val dayOffset: Int,
     /** True when the chosen start hour had already passed and the window begins at the next full hour. */
     val startMoved: Boolean,
 ) {
@@ -31,25 +35,31 @@ fun mergeRows(primary: List<HourlyRow>, fallback: List<HourlyRow>): List<HourlyR
 }
 
 /**
- * Hours from the start of hanging up to (and including) the collect hour.
- * [dayOffset] moves the window forward by whole days (0 is tonight, 1 is tomorrow night, ...).
+ * Hours from the start of hanging up to (and including) the collect hour. A collect hour at or before
+ * the start hour means the next day. The first window is the earliest one that has not finished yet,
+ * which may be one that began yesterday. [daysAhead] moves it forward by whole days.
  */
 fun buildWindow(
     rows: List<HourlyRow>,
     nowIdx: Int,
     startHour: Int,
     collectHour: Int,
-    dayOffset: Int = 0,
+    daysAhead: Int = 0,
 ): HangWindow {
-    val wanted = Math.floorDiv(nowIdx, 24) * 24 + dayOffset * 24 + startHour
+    val today = Math.floorDiv(nowIdx, 24)
+    val length = Math.floorMod(collectHour - startHour, 24).let { if (it == 0) 24 else it }
+    var first = (today - 1) * 24 + startHour
+    while (first + length <= nowIdx) first += 24
+
+    val wanted = first + daysAhead * 24
     val startIdx = max(wanted, nowIdx + 1)
-    var endIdx = Math.floorDiv(startIdx, 24) * 24 + collectHour
-    if (endIdx <= startIdx) endIdx += 24
+    val endIdx = wanted + length
+    val startDay = Math.floorDiv(wanted, 24)
 
     val byIdx = rows.associateBy { it.idx }
     val inWindow = (startIdx..endIdx).mapNotNull { byIdx[it] }
 
-    val dayDiff = Math.floorDiv(endIdx, 24) - Math.floorDiv(nowIdx, 24)
+    val dayDiff = Math.floorDiv(endIdx, 24) - today
     return HangWindow(
         rows = inWindow,
         startIdx = startIdx,
@@ -59,6 +69,8 @@ fun buildWindow(
             dayDiff == 1 -> CollectDay.TOMORROW
             else -> CollectDay.DAY_AFTER_TOMORROW
         },
+        startDay = startDay,
+        dayOffset = startDay - today,
         startMoved = startIdx > wanted,
     )
 }

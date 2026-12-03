@@ -46,6 +46,7 @@ import io.github.zyanya217.laundrycheck.logic.Dryness
 import io.github.zyanya217.laundrycheck.logic.Level
 import io.github.zyanya217.laundrycheck.logic.hh
 import io.github.zyanya217.laundrycheck.ui.components.monthDay
+import io.github.zyanya217.laundrycheck.ui.components.relativeDayRes
 import io.github.zyanya217.laundrycheck.ui.components.outcomeRes
 import io.github.zyanya217.laundrycheck.ui.components.titleRes
 import io.github.zyanya217.laundrycheck.ui.components.weekdayShort
@@ -205,14 +206,17 @@ private fun NoDataLayout() {
     }
 }
 
-/** 2x2: the shirt, the verdict and tomorrow morning's dryness. */
+private fun dayLabel(context: Context, d: WidgetData.Ready): String =
+    relativeDayRes(d.dayOffset)?.let { context.getString(it) } ?: weekdayShort(d.dayNumber, Locale.getDefault())
+
+/** 2x2: the shirt, the verdict and the dryness at collect time. */
 @Composable
 private fun SmallLayout(d: WidgetData.Ready) {
     val context = LocalContext.current
     Column(GlanceModifier.fillMaxSize()) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Text(
-                context.getString(R.string.tonight),
+                dayLabel(context, d),
                 modifier = GlanceModifier.defaultWeight(),
                 style = style(12, GlanceTheme.colors.onSurfaceVariant),
             )
@@ -240,7 +244,7 @@ private fun MediumLayout(d: WidgetData.Ready) {
         Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Text(
-                    context.getString(R.string.tonight),
+                    dayLabel(context, d),
                     modifier = GlanceModifier.defaultWeight(),
                     style = style(12, GlanceTheme.colors.onSurfaceVariant),
                 )
@@ -277,7 +281,7 @@ private fun MediumLayout(d: WidgetData.Ready) {
 private fun LargeLayout(d: WidgetData.Ready) {
     val context = LocalContext.current
     val locale = Locale.getDefault()
-    val date = "${context.getString(R.string.tonight)} ${monthDay(d.dayNumber)} ${weekdayShort(d.dayNumber, locale)}"
+    val date = "${dayLabel(context, d)} ${monthDay(d.dayNumber)} ${weekdayShort(d.dayNumber, locale)}"
     Column(GlanceModifier.fillMaxSize()) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Shirt(d.level, 36)
@@ -334,11 +338,7 @@ private fun DayStrip(days: List<WidgetDay>, shirtSize: Int, showDry: Boolean) {
     val locale = Locale.getDefault()
     Row(GlanceModifier.fillMaxWidth()) {
         days.forEach { day ->
-            val label = when (day.offset) {
-                0 -> context.getString(R.string.today)
-                1 -> context.getString(R.string.tomorrow)
-                else -> weekdayShort(day.dayNumber, locale)
-            }
+            val label = relativeDayRes(day.offset)?.let { context.getString(it) } ?: weekdayShort(day.dayNumber, locale)
             val tile = GlanceModifier.defaultWeight().padding(vertical = 4.dp).cornerRadius(16.dp)
             Column(
                 modifier = if (day.best) tile.background(bestTile) else tile,

@@ -58,8 +58,8 @@ import io.github.zyanya217.laundrycheck.ui.components.CloseIcon
 import io.github.zyanya217.laundrycheck.ui.theme.LaundryFonts
 import io.github.zyanya217.laundrycheck.widget.WidgetRefresh
 
-private val START_HOURS = (17..23).toList()
-private val COLLECT_HOURS = (5..10).toList()
+private val START_HOURS = (0..23).toList()
+private val COLLECT_HOURS = (0..23).toList()
 private val NOTIFY_HOURS = (0..23).toList()
 
 @OptIn(ExperimentalMaterial3Api::class)

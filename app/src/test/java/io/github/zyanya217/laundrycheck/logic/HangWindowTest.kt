@@ -49,11 +49,46 @@ class HangWindowTest {
 
     @Test
     fun movesTheWholeWindowForwardByDayOffset() {
-        val w = buildWindow(rows, day20 + 13, 21, 8, dayOffset = 1)
+        val w = buildWindow(rows, day20 + 13, 21, 8, daysAhead = 1)
         assertEquals(day20 + 24 + 21, w.startIdx)
         assertEquals(day20 + 24 + 32, w.endIdx)
         assertEquals(CollectDay.DAY_AFTER_TOMORROW, w.collectDay)
         assertFalse(w.startMoved)
+    }
+
+    @Test
+    fun daytimeHoursStayOnTheSameDay() {
+        val w = buildWindow(rows, day20 + 8, 10, 17)
+        assertEquals(day20 + 10, w.startIdx)
+        assertEquals(day20 + 17, w.endIdx)
+        assertEquals(CollectDay.TODAY, w.collectDay)
+    }
+
+    @Test
+    fun daytimeWindowAlreadyRunningStartsAtTheNextHour() {
+        val w = buildWindow(rows, day20 + 14, 10, 17)
+        assertEquals(day20 + 15, w.startIdx)
+        assertEquals(day20 + 17, w.endIdx)
+        assertEquals(0, w.dayOffset)
+        assertTrue(w.startMoved)
+    }
+
+    @Test
+    fun finishedDaytimeWindowMovesToTomorrow() {
+        val w = buildWindow(rows, day20 + 18, 10, 17)
+        assertEquals(day20 + 24 + 10, w.startIdx)
+        assertEquals(day20 + 24 + 17, w.endIdx)
+        assertEquals(1, w.dayOffset)
+        assertFalse(w.startMoved)
+    }
+
+    @Test
+    fun overnightWindowFromYesterdayContinuesAfterMidnight() {
+        val w = buildWindow(rows, day20 + 24 + 1, 21, 8)
+        assertEquals(day20 + 24 + 2, w.startIdx)
+        assertEquals(day20 + 24 + 8, w.endIdx)
+        assertEquals(-1, w.dayOffset)
+        assertEquals(CollectDay.TODAY, w.collectDay)
     }
 
     private fun row(idx: Int, temp: Double) = HourlyRow(idx, temp, rh = 70.0, wind = 2.0, pop = 10.0, code = 4)

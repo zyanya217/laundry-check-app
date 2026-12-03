@@ -45,7 +45,9 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = { sheetOpen = true },
                         onOpenLocation = { locationOpen = true },
                         onReload = forecastViewModel::reload,
-                        onStartHour = forecastViewModel::setStartHour,
+                        onStartHour = forecastViewModel::previewStartHour,
+                        onCollectHour = forecastViewModel::previewCollectHour,
+                        onResetPreview = forecastViewModel::resetPreview,
                     )
                     if (locationOpen) {
                         LocationSheet(viewModel = settingsViewModel, onDismiss = { locationOpen = false })
