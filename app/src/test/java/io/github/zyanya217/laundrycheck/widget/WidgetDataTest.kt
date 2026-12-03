@@ -16,13 +16,13 @@ class WidgetDataTest {
     private fun clear(idx: Int) = HourlyRow(idx, temp = 22.0, rh = 60.0, wind = 3.0, pop = 3.0, code = 1)
 
     private fun ready(rows: List<HourlyRow>): WidgetData.Ready {
-        val content = buildForecastContent(rows, emptyList(), now, 21, 8, covered = false)
+        val content = buildForecastContent(rows, emptyList(), now, 21, 8)
         return buildWidgetData(content, "16:50") as WidgetData.Ready
     }
 
     @Test
     fun noForecastGivesNoData() {
-        val content = buildForecastContent(emptyList(), emptyList(), now, 21, 8, covered = false)
+        val content = buildForecastContent(emptyList(), emptyList(), now, 21, 8)
         assertEquals(WidgetData.NoData, buildWidgetData(content, ""))
     }
 

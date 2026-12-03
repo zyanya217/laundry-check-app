@@ -18,7 +18,7 @@ class ForecastContentTest {
 
     @Test
     fun judgesTonightAndRecommendsAnEvening() {
-        val c = buildForecastContent(hours(9), emptyList(), now, 21, 8, covered = false)
+        val c = buildForecastContent(hours(9), emptyList(), now, 21, 8)
         assertEquals(Level.OK, c.analysis?.level)
         assertEquals(0, c.bestDay)
         assertTrue(c.hasWeek)
@@ -27,16 +27,16 @@ class ForecastContentTest {
 
     @Test
     fun estimatesFromOneHourAndIncludesItInRecommendations() {
-        val c = buildForecastContent(listOf(clear(now + 8)), emptyList(), now, 21, 8, covered = false)
+        val c = buildForecastContent(listOf(clear(now + 8)), emptyList(), now, 21, 8)
         assertNotNull(c.analysis)
         assertEquals(0, c.bestDay)
         assertTrue(c.hasWeek)
-        assertEquals(evaporation(clear(now + 8), false) * 12, c.analysis!!.score, 1e-10)
+        assertEquals(evaporation(clear(now + 8)) * 12, c.analysis!!.score, 1e-10)
     }
 
     @Test
     fun noHoursCannotProduceAnEstimate() {
-        val c = buildForecastContent(emptyList(), emptyList(), now, 21, 8, covered = false)
+        val c = buildForecastContent(emptyList(), emptyList(), now, 21, 8)
         assertNull(c.analysis)
         assertNull(c.bestDay)
         assertFalse(c.hasWeek)
@@ -46,7 +46,7 @@ class ForecastContentTest {
     fun shortForecastAndWeekForecastFillEachOthersGaps() {
         val short = listOf(clear(midnight + 21).copy(pop = 80.0))
         val week = listOf(clear(midnight + 21), clear(midnight + 23))
-        val c = buildForecastContent(short, week, now, 21, 8, covered = false)
+        val c = buildForecastContent(short, week, now, 21, 8)
         assertEquals(listOf(midnight + 21, midnight + 23), c.window.rows.map { it.idx })
         assertEquals(Level.BAD, c.analysis?.level)
         assertEquals(c.analysis, c.picks.single().analysis)
@@ -56,14 +56,14 @@ class ForecastContentTest {
     fun weekRowsFillDaysBeyondTheShortRangeForecast() {
         val short = hours(2)
         val week = List(9 * 24) { clear(midnight + it) }.filter { it.idx >= midnight + 48 }
-        val c = buildForecastContent(short, week, now, 21, 8, covered = false)
+        val c = buildForecastContent(short, week, now, 21, 8)
         assertEquals(4, c.picks.size)
         assertNotNull(c.picks.last().analysis)
     }
 
     @Test
     fun showsTheStripWhenOnlyTonightCanBeJudged() {
-        val c = buildForecastContent(hours(2).filter { it.idx <= midnight + 32 }, emptyList(), now, 21, 8, covered = false)
+        val c = buildForecastContent(hours(2).filter { it.idx <= midnight + 32 }, emptyList(), now, 21, 8)
         assertEquals(1, c.picks.size)
         assertTrue(c.hasWeek)
     }

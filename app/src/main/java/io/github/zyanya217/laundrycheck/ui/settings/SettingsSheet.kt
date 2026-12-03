@@ -143,18 +143,6 @@ fun SettingsSheet(viewModel: SettingsViewModel, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.covered))
-                    Text(stringResource(R.string.covered_hint), color = muted, fontSize = 12.sp)
-                }
-                Switch(checked = settings.covered, onCheckedChange = viewModel::onCovered)
-            }
-
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.notify))
                     Text(
                         stringResource(if (notifyDenied) R.string.notify_denied else R.string.notify_hint),

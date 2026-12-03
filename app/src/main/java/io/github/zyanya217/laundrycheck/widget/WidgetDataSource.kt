@@ -38,7 +38,6 @@ class WidgetDataSource @Inject constructor(
             nowIdx = taipeiNowIdx(clock.instant()),
             startHour = s.startHour,
             collectHour = s.collectHour,
-            covered = s.covered,
         )
         return buildWidgetData(content, taipeiClock(forecast.fetchedAt))
     }

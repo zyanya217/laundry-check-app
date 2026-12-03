@@ -24,14 +24,13 @@ fun evaluateWeek(
     nowIdx: Int,
     startHour: Int,
     collectHour: Int,
-    covered: Boolean,
 ): List<DayPick> =
     (0 until WEEK_DAYS).map { offset ->
         val w = buildWindow(rows, nowIdx, startHour, collectHour, offset)
         DayPick(
             offset = offset,
             dayNumber = Math.floorDiv(w.startIdx, 24),
-            analysis = if (w.rows.isNotEmpty()) analyze(w.rows, covered, w.expectedHours) else null,
+            analysis = if (w.rows.isNotEmpty()) analyze(w.rows, w.expectedHours) else null,
             maxPop = w.rows.maxOfOrNull { it.pop } ?: 0.0,
         )
     }

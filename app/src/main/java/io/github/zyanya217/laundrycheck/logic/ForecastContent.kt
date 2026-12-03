@@ -22,12 +22,11 @@ fun buildForecastContent(
     nowIdx: Int,
     startHour: Int,
     collectHour: Int,
-    covered: Boolean,
 ): ForecastContent {
     val merged = mergeRows(rows, weekRows)
     val window = buildWindow(merged, nowIdx, startHour, collectHour)
-    val analysis = if (window.rows.isNotEmpty()) analyze(window.rows, covered, window.expectedHours) else null
-    val picks = judgedPicks(evaluateWeek(merged, nowIdx, startHour, collectHour, covered))
+    val analysis = if (window.rows.isNotEmpty()) analyze(window.rows, window.expectedHours) else null
+    val picks = judgedPicks(evaluateWeek(merged, nowIdx, startHour, collectHour))
     return ForecastContent(
         window = window,
         analysis = analysis,

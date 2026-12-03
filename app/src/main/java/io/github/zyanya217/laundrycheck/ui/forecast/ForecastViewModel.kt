@@ -84,7 +84,7 @@ class ForecastViewModel @Inject constructor(
                 status = f.status,
                 errorCode = f.errorCode,
                 content = f.forecast?.let {
-                    buildForecastContent(it.rows, it.weekRows, nowIdx, settings.startHour, settings.collectHour, settings.covered)
+                    buildForecastContent(it.rows, it.weekRows, nowIdx, settings.startHour, settings.collectHour)
                 },
                 updatedClock = f.forecast?.let { taipeiClock(it.fetchedAt) }.orEmpty(),
                 offline = f.status == FetchStatus.ERROR && f.forecast != null,

@@ -18,8 +18,6 @@
     <string name="gps_outside">目前位置不在支援的縣市範圍內。</string>
     <string name="start_def">預設開始晾</string>
     <string name="collect_def">收衣時間</string>
-    <string name="covered">陽台有遮雨</string>
-    <string name="covered_hint">有加蓋時，降雨機率的影響較小。</string>
     <string name="notify">提醒</string>
     <string name="notify_hint">到時間且今晚適合晾衣才提醒。</string>
     <string name="notify_denied">需要允許通知權限才能開啟提醒。</string>

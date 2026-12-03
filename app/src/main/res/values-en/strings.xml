@@ -18,8 +18,6 @@
     <string name="gps_outside">Your position is outside the supported counties.</string>
     <string name="start_def">Usual start time</string>
     <string name="collect_def">Collect at</string>
-    <string name="covered">Balcony is covered</string>
-    <string name="covered_hint">With a roof, rain probability matters less.</string>
     <string name="notify">Reminder</string>
     <string name="notify_hint">Only when tonight is good for drying.</string>
     <string name="notify_denied">Allow notifications to turn the reminder on.</string>

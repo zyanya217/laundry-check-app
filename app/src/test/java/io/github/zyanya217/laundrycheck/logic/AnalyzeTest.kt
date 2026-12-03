@@ -14,7 +14,7 @@ class AnalyzeTest {
 
     @Test
     fun clearBreezyNightIsGoodToHangOutsideAndDriesByMorning() {
-        val a = analyze(night(12), covered = false)
+        val a = analyze(night(12))
         assertEquals(Level.OK, a.level)
         assertEquals(Dryness.DRY, a.dry)
         assertEquals(Reason.OK_DRY, a.reason)
@@ -22,7 +22,7 @@ class AnalyzeTest {
 
     @Test
     fun coolHumidAirWithoutRainIsBorderlineAndLeavesClothesWet() {
-        val a = analyze(night(12) { { copy(temp = 17.0, rh = 95.0, wind = 1.0, pop = 14.0, code = 7) } }, covered = false)
+        val a = analyze(night(12) { { copy(temp = 17.0, rh = 95.0, wind = 1.0, pop = 14.0, code = 7) } })
         assertEquals(Level.MID, a.level)
         assertEquals(Reason.HUMID, a.reason)
         assertEquals(Dryness.WET, a.dry)
@@ -33,7 +33,7 @@ class AnalyzeTest {
 
     @Test
     fun likelyDownpourMeansDryIndoorsAndReportsWhenItRains() {
-        val a = analyze(downpour(), covered = false)
+        val a = analyze(downpour())
         assertEquals(Level.BAD, a.level)
         assertEquals(Reason.RAIN_BAD, a.reason)
         assertEquals(0, a.rainFrom)
@@ -42,29 +42,22 @@ class AnalyzeTest {
     }
 
     @Test
-    fun roofSoftensTheSameForecastToBorderline() {
-        val rows = downpour()
-        assertEquals(Level.MID, analyze(rows, covered = true).level)
-        assertEquals(Reason.RAIN_MID, analyze(rows, covered = true).reason)
-    }
-
-    @Test
     fun windAndWarmthRaiseTheDrynessScore() {
-        val slow = analyze(night(12) { { copy(wind = 0.5) } }, covered = false).score
-        val fast = analyze(night(12) { { copy(wind = 4.0) } }, covered = false).score
+        val slow = analyze(night(12) { { copy(wind = 0.5) } }).score
+        val fast = analyze(night(12) { { copy(wind = 4.0) } }).score
         assertTrue(fast > slow)
     }
 
     @Test
     fun missingHoursScaleDryingScoreButKeepObservedRainRisk() {
         val rows = night(8) { i -> { if (i == 3) copy(pop = 80.0) else this } }
-        val observed = analyze(rows, covered = false)
-        val estimated = analyze(rows, covered = false, expectedHours = 12)
+        val observed = analyze(rows)
+        val estimated = analyze(rows, expectedHours = 12)
         assertEquals(observed.score * 12 / 8, estimated.score, 1e-10)
         assertEquals(Level.BAD, estimated.level)
         assertEquals(observed.rainPop, estimated.rainPop, 0.0)
         assertEquals(observed.rainFrom, estimated.rainFrom)
         assertEquals(observed.rainTo, estimated.rainTo)
-        assertEquals(analyze(rows, false), analyze(rows, false, 8))
+        assertEquals(analyze(rows), analyze(rows, 8))
     }
 }

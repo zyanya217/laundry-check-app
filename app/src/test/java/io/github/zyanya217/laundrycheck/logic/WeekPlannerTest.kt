@@ -28,7 +28,7 @@ class WeekPlannerTest {
 
     @Test
     fun judgesFourEveningsEachFromStartHourToNextMorning() {
-        val picks = evaluateWeek(week(all(Mode.CLEAR, 9)), now, 21, 8, covered = false)
+        val picks = evaluateWeek(week(all(Mode.CLEAR, 9)), now, 21, 8)
         assertEquals(4, picks.size)
         assertEquals(listOf(0, 1, 2, 3), picks.map { it.offset })
         assertTrue(picks.all { it.analysis?.level == Level.OK })
@@ -37,7 +37,7 @@ class WeekPlannerTest {
 
     @Test
     fun judgesPartialDaysAndLeavesDaysWithoutAnyHoursUnjudged() {
-        val picks = evaluateWeek(week(all(Mode.CLEAR, 3)), now, 21, 8, covered = false)
+        val picks = evaluateWeek(week(all(Mode.CLEAR, 3)), now, 21, 8)
         assertNotNull(picks[0].analysis)
         assertNotNull(picks[1].analysis)
         assertNotNull(picks[2].analysis)
@@ -46,9 +46,9 @@ class WeekPlannerTest {
 
     @Test
     fun showsOnlyTheDaysThatHaveAForecast() {
-        assertEquals(3, judgedPicks(evaluateWeek(week(all(Mode.CLEAR, 3)), now, 21, 8, false)).size)
-        assertEquals(4, judgedPicks(evaluateWeek(week(all(Mode.CLEAR, 4)), now, 21, 8, false)).size)
-        assertEquals(4, judgedPicks(evaluateWeek(week(all(Mode.CLEAR, 5)), now, 21, 8, false)).size)
+        assertEquals(3, judgedPicks(evaluateWeek(week(all(Mode.CLEAR, 3)), now, 21, 8)).size)
+        assertEquals(4, judgedPicks(evaluateWeek(week(all(Mode.CLEAR, 4)), now, 21, 8)).size)
+        assertEquals(4, judgedPicks(evaluateWeek(week(all(Mode.CLEAR, 5)), now, 21, 8)).size)
         assertEquals(emptyList<DayPick>(), judgedPicks(emptyList()))
     }
 
@@ -58,7 +58,7 @@ class WeekPlannerTest {
         val modes = listOf(
             Mode.CLEAR, Mode.CLEAR, Mode.CLEAR, Mode.RAIN, Mode.CLEAR, Mode.CLEAR, Mode.CLEAR, Mode.CLEAR, Mode.CLEAR,
         )
-        val picks = evaluateWeek(week(modes), now, 21, 8, false)
+        val picks = evaluateWeek(week(modes), now, 21, 8)
         assertEquals(listOf(Level.OK, Level.OK, Level.BAD, Level.BAD), picks.map { it.analysis?.level })
         assertEquals(85.0, picks[3].maxPop, 0.0)
     }
@@ -69,7 +69,7 @@ class WeekPlannerTest {
         val modes = listOf(
             Mode.HUMID, Mode.HUMID, Mode.CLEAR, Mode.CLEAR, Mode.RAIN, Mode.RAIN, Mode.RAIN, Mode.RAIN, Mode.RAIN,
         )
-        val picks = evaluateWeek(week(modes), now, 21, 8, false)
+        val picks = evaluateWeek(week(modes), now, 21, 8)
         assertEquals(Level.MID, picks[0].analysis?.level)
         assertEquals(Level.BAD, picks[3].analysis?.level)
         assertEquals(2, bestOffset(picks))
@@ -77,26 +77,19 @@ class WeekPlannerTest {
 
     @Test
     fun bestOffsetPicksTheEarlierEveningOnATie() {
-        val picks = evaluateWeek(week(all(Mode.CLEAR, 9)), now, 21, 8, false)
+        val picks = evaluateWeek(week(all(Mode.CLEAR, 9)), now, 21, 8)
         assertEquals(0, bestOffset(picks))
     }
 
     @Test
     fun selectsTheBestAvailableEvenWhenEveryEveningIsBad() {
-        val picks = evaluateWeek(week(all(Mode.RAIN, 9)), now, 21, 8, false)
+        val picks = evaluateWeek(week(all(Mode.RAIN, 9)), now, 21, 8)
         assertEquals(0, bestOffset(picks))
     }
 
     @Test
     fun recommendsNothingWhenNoEveningCouldBeJudged() {
-        assertNull(bestOffset(evaluateWeek(emptyList(), now, 21, 8, false)))
-    }
-
-    @Test
-    fun aRoofCanTurnABadWeekIntoARecommendableOne() {
-        val rows = week(all(Mode.RAIN, 9)).map { it.copy(pop = 80.0) }
-        assertEquals(Level.BAD, evaluateWeek(rows, now, 21, 8, covered = false)[0].analysis?.level)
-        assertNotNull(bestOffset(evaluateWeek(rows, now, 21, 8, covered = true)))
+        assertNull(bestOffset(evaluateWeek(emptyList(), now, 21, 8)))
     }
 
     @Test
@@ -105,9 +98,9 @@ class WeekPlannerTest {
             hourRow(midnight + 21, Mode.HUMID),
             hourRow(midnight + 2 * 24 + 21, Mode.CLEAR),
         )
-        val picks = judgedPicks(evaluateWeek(rows, now, 21, 8, false))
+        val picks = judgedPicks(evaluateWeek(rows, now, 21, 8))
         assertEquals(listOf(0, 2), picks.map { it.offset })
         assertEquals(2, bestOffset(picks))
-        assertEquals(evaporation(rows[1], false) * 12, picks[1].analysis!!.score, 1e-10)
+        assertEquals(evaporation(rows[1]) * 12, picks[1].analysis!!.score, 1e-10)
     }
 }

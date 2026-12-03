@@ -11,8 +11,6 @@ data class UserSettings(
     val district: String = DEFAULT_DISTRICT,
     val startHour: Int = 21,
     val collectHour: Int = 8,
-    /** The balcony has a roof, so rain probability counts for less. */
-    val covered: Boolean = false,
     /** Remind in the evening when tonight is good for drying. */
     val notifyEnabled: Boolean = false,
     /** Taipei hour (0-23) from which the reminder may be sent. */

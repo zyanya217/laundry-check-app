@@ -74,8 +74,6 @@ class SettingsViewModel @Inject constructor(
 
     fun onCollectHour(hour: Int) = update { it.copy(collectHour = hour) }
 
-    fun onCovered(covered: Boolean) = update { it.copy(covered = covered) }
-
     fun onNotifyEnabled(enabled: Boolean) = update { it.copy(notifyEnabled = enabled) }
 
     fun onNotifyHour(hour: Int) = update { it.copy(notifyHour = hour) }
